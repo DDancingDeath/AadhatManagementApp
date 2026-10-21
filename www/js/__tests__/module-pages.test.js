@@ -127,6 +127,7 @@ describe('Stock', () => {
           <input id="stockSearchInput"><div id="stockList"></div>
           <select id="adjustItem"></select><select id="adjustType"><option>add</option><option>remove</option><option>set</option></select>
           <input id="adjustQuantity"><input id="adjustRate" value="0"><input id="adjustReason">
+          <select id="adjustReasonCode"><option value=""></option><option value="count">count</option><option value="other">other</option></select>
           <span id="currentStockDisplay"></span><div id="avgRateDisplay"></div><span id="avgRateValue"></span>`;
         jest.spyOn(UIManager, 'withLoading').mockImplementation(async (fn) => fn());
     });
@@ -194,20 +195,21 @@ describe('Stock', () => {
         expect(rows().filter(r => r.style.display !== 'none')).toHaveLength(1);
     });
 
-    test('add adjustment records previous stock across id + legacy keys', async () => {
+    test('add adjustment records previous stock from the id bucket (#29: replay folds legacy names into the id)', async () => {
         AppState.stock = cloneStock();
         const save = jest.spyOn(FirebaseService, 'saveStockAdjustment').mockResolvedValue(undefined);
         jest.spyOn(FirebaseService, 'calculateStock').mockResolvedValue({});
         jest.spyOn(StockManager, 'renderAdjustmentHistory').mockImplementation(() => {});
         StockManager.loadAdjustItemsDropdown();
-        document.getElementById('adjustItem').value = 'Rice';
+        document.getElementById('adjustItem').value = 'item-rice';
         document.getElementById('adjustType').value = 'add';
+        document.getElementById('adjustReasonCode').value = 'other';
         document.getElementById('adjustQuantity').value = '25';
         document.getElementById('adjustReason').value = 'recount';
         await StockManager.applyStockAdjustment();
         expect(save).toHaveBeenCalledWith(expect.objectContaining({
             itemId: 'item-rice', itemName: 'Rice', adjustType: 'add', quantity: 25,
-            previousStock: 150, newStock: 175, reason: 'recount', createdBy: 'owner1'
+            previousStock: 100, newStock: 125, reason: 'Other / अन्य: recount', createdBy: 'owner1'
         }));
     });
 
@@ -216,10 +218,10 @@ describe('Stock', () => {
         StockManager.loadAdjustItemsDropdown();
         await StockManager.applyStockAdjustment();
         expect(toast).toHaveBeenLastCalledWith('Please select an item');
-        document.getElementById('adjustItem').value = 'Rice';
+        document.getElementById('adjustItem').value = 'item-rice';
         document.getElementById('adjustQuantity').value = '-3';
         await StockManager.applyStockAdjustment();
-        expect(toast).toHaveBeenLastCalledWith('Please enter a valid quantity');
+        expect(toast).toHaveBeenLastCalledWith(expect.stringMatching(/^Please enter a valid quantity/));
         expect(save).not.toHaveBeenCalled();
     });
 
@@ -338,6 +340,7 @@ describe('Admin → Users and Users manager', () => {
     test('admin users tab splits pending (status pending or no role) from active users', async () => {
         AdminManager.activeTab = 'users';
         await AdminManager.init();
+        await new Promise((r) => setTimeout(r)); // init() starts loadUsers without awaiting it
         const pending = document.getElementById('adminPendingUsers').textContent;
         const active = document.getElementById('adminActiveUsers').textContent;
         expect(pending).toContain('Newbie');
@@ -350,6 +353,7 @@ describe('Admin → Users and Users manager', () => {
     test('approve writes role from the picker, active status and approver', async () => {
         AdminManager.activeTab = 'users';
         await AdminManager.init();
+        await new Promise((r) => setTimeout(r)); // init() starts loadUsers without awaiting it
         document.getElementById('role-new1').value = 'manager';
         await AdminManager.approveUser('new1');
         expect(fake.raw('users').get('new1')).toMatchObject({ role: 'manager', status: 'active', approvedBy: 'owner1' });
@@ -369,6 +373,7 @@ describe('Admin → Users and Users manager', () => {
         AppState.userRole = 'manager';
         AdminManager.activeTab = 'users';
         await AdminManager.init();
+        await new Promise((r) => setTimeout(r)); // init() starts loadUsers without awaiting it
         expect(document.getElementById('adminTabsContainer').innerHTML).toBe('');
         expect(fake.stats.gets).toBe(0);
     });

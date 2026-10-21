@@ -445,7 +445,7 @@ const ItemsManager = {
                 updated: plan.updates.length,
                 added: plan.adds.length,
                 errors: plan.errors.length
-            });
+            }).catch(e => console.warn('Audit log failed:', e));
             
             this.renderItems();
             this.refreshTable();
