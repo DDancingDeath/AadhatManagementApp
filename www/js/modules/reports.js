@@ -7,6 +7,9 @@ import { todayLocalISO, parseLocalDate, parseAnyBillDate } from '../utils/dates.
 import {
     rangeStatus, retryRange, applyRangeState, needsHistoryFrom, ensureHistoryFrom
 } from '../utils/history-window.js';
+import { createRenderMemo } from '../utils/render-memo.js';
+
+const reportsMemo = createRenderMemo();
 
 export class ReportsManager {
     static currentTab = 'overview';
@@ -263,6 +266,17 @@ export class ReportsManager {
     }
 
     // ==================== MAIN RENDER ====================
+    static memoState() {
+        return [this.currentTab, this.currentDateFilter, this.customStartDate?.getTime?.() ?? null,
+            this.customEndDate?.getTime?.() ?? null, this.reportFilters];
+    }
+
+    /** Tab-show entry point: skips the recompute when nothing changed since the last render (#24). */
+    static renderReportsIfStale() {
+        if (reportsMemo.isCurrent(this.memoState())) return;
+        this.renderReports();
+    }
+
     static renderReports() {
         // Never show partial totals: wait for the period's history to load
         const start = this.getRangeStart();
@@ -274,7 +288,10 @@ export class ReportsManager {
                 this.renderReports();
             }
         });
-        if (status === 'loading') return;
+        if (status === 'loading') {
+            reportsMemo.reset();
+            return;
+        }
 
         this.populateFilters();
 
@@ -292,6 +309,7 @@ export class ReportsManager {
                 this.renderCompare();
                 break;
         }
+        reportsMemo.record(this.memoState());
     }
 
     // ==================== OVERVIEW TAB ====================
