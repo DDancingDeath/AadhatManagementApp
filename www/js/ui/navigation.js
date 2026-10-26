@@ -16,11 +16,21 @@ const RATES_ROUTES = Object.freeze({
     'rates-traffic': { tab: 'rate-trends', section: 'traffic' }
 });
 
+// Settings sections (Common, Aadhat = internal 'shop', Rentals, Roles & access). Admin › Configure moved to Settings › Aadhat.
+const SETTINGS_ROUTES = Object.freeze({
+    'settings-common': { tab: 'settings', section: 'common' },
+    'settings-shop': { tab: 'settings', section: 'shop' },
+    'settings-aadhat': { tab: 'settings', section: 'shop', id: 'settings-shop' },
+    'settings-rentals': { tab: 'settings', section: 'rentals' },
+    'settings-roles': { tab: 'settings', section: 'roles' },
+    'admin-configure': { tab: 'settings', section: 'shop', id: 'settings-shop' }
+});
+
 /** Route id -> { id (canonical), tab (page element id), section, nav (side-nav link id) }. */
 function resolveRoute(tabId) {
-    const r = RATES_ROUTES[tabId];
+    const r = RATES_ROUTES[tabId] || SETTINGS_ROUTES[tabId];
     if (!r) return { id: tabId, tab: tabId, section: null, nav: tabId };
-    return { id: r.id || tabId, tab: r.tab, section: r.section || null, nav: 'rates' };
+    return { id: r.id || tabId, tab: r.tab, section: r.section || null, nav: RATES_ROUTES[tabId] ? 'rates' : r.tab };
 }
 
 const NavigationManager = {
@@ -230,14 +240,14 @@ const NavigationManager = {
             setTimeout(() => window.app.cashManagement.init(), 100);
         }
         
-        // Load settings when Settings tab is shown
-        if (tabId === 'settings' && window.app?.settings) {
-            setTimeout(() => window.app.settings.load(), 100);
+        // Load settings when Settings tab is shown (a settings-* route opens that section)
+        if (route.tab === 'settings' && window.app?.settings) {
+            setTimeout(() => window.app.settings.load(route.section), 100);
         }
-        if (tabId === 'settings' && window.app?.install) {
+        if (route.tab === 'settings' && window.app?.install) {
             window.app.install.refresh();
         }
-        if (tabId === 'settings' && window.app?.notifications) {
+        if (route.tab === 'settings' && window.app?.notifications) {
             window.app.notifications.refreshSettings();
         }
         
