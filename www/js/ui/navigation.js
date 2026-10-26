@@ -16,8 +16,15 @@ const RATES_ROUTES = Object.freeze({
     'rates-traffic': { tab: 'rate-trends', section: 'traffic' }
 });
 
+// Wholesale › History (old History 'wholesale' links land here).
+const PAGE_ROUTES = Object.freeze({
+    'wholesale-history': { tab: 'wholesale-sales', section: 'history', nav: 'wholesale-sales' }
+});
+
 /** Route id -> { id (canonical), tab (page element id), section, nav (side-nav link id) }. */
 function resolveRoute(tabId) {
+    const p = PAGE_ROUTES[tabId];
+    if (p) return { id: tabId, tab: p.tab, section: p.section, nav: p.nav };
     const r = RATES_ROUTES[tabId];
     if (!r) return { id: tabId, tab: tabId, section: null, nav: tabId };
     return { id: r.id || tabId, tab: r.tab, section: r.section || null, nav: 'rates' };
@@ -173,10 +180,11 @@ const NavigationManager = {
             setTimeout(() => window.app.outstanding.filterDue('purchase', { target: document.querySelector('#due .filter-btn') }), 100);
         }
         
-        // Render wholesale sales history when Wholesale Sales tab is shown
-        if (tabId === 'wholesale-sales' && window.app?.wholesaleSales) {
+        // Wholesale page: Sales (entry) tab, or History for 'wholesale-history'
+        if (route.tab === 'wholesale-sales' && window.app?.wholesaleSales) {
+            const view = route.section || 'sales';
             this.resetFilterButtons('wholesale-sales');
-            setTimeout(() => window.app.wholesaleSales.filterTab('sales', { target: document.querySelector('#wholesale-sales .filter-btn') }), 100);
+            setTimeout(() => window.app.wholesaleSales.filterTab(view, { target: document.querySelector(`#wholesale-sales .filter-btn[data-view="${view}"]`) || document.querySelector('#wholesale-sales .filter-btn') }), 100);
         }
         
         // Render stock when Stock tab is shown
