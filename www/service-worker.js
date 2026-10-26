@@ -3,7 +3,7 @@
  * Provides offline functionality and caching
  */
 
-const CACHE_NAME = 'happa-v26';
+const CACHE_NAME = 'happa-v28';
 // Generated/verified by scripts/check-sw-assets.js (npm run check:sw).
 // Every entry must exist: a 404 here used to make the whole precache fail.
 const STATIC_ASSETS = [
@@ -81,6 +81,7 @@ const STATIC_ASSETS = [
     '/js/rentals/rent-math.js',
     '/js/rentals/rent-public.js',
     '/js/rentals/rent-store.js',
+    '/js/rentals/rent-views.js',
     '/js/rentals/rentals.js',
     '/js/services/audit.js',
     '/js/services/install-prompt.js',
